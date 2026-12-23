@@ -35,7 +35,7 @@
     "@nestjs/throttler": "^6.5.0",
     "@prisma/client": "^5.22.0",
     "@types/bcryptjs": "^2.4.6",
-    "@types/jsdom": "^28.0.1",
+    "@types/jsdom": "^28.0.3",
     "@types/pdfmake": "^0.3.2",
     "bcryptjs": "^3.0.3",
     "class-transformer": "^0.5.1",
