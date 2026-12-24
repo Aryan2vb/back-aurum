@@ -389,6 +389,28 @@ describe('InvoicesService invoice sequence allocation', () => {
     });
   });
 
+  it('bounds leading and trailing gaps around a reserved sequence', async () => {
+    const invoiceDate = new Date('2025-04-05');
+    const prisma = {
+      orgInvoiceSettings: { findUnique: async () => ({ startingSequence: 5 }) },
+      invoiceSequence: { findUnique: async () => ({ nextSequence: 10008 }) },
+      invoice: { findMany: async () => [{ sequence: 6, invoiceDate }] },
+    };
+    const service = new InvoicesService(prisma as any, {} as any, {} as any, {} as any);
+    const result = await service.getMissingSequences(organizationId, '2025-04-01');
+    expect(result.missingSequences).toHaveLength(10002);
+    expect(result.missingDetails[0]).toMatchObject({
+      sequence: 5,
+      minDate: null,
+      maxDate: invoiceDate,
+    });
+    expect(result.missingDetails[10001]).toMatchObject({
+      sequence: 10007,
+      minDate: invoiceDate,
+      maxDate: null,
+    });
+  });
+
   it('reports missing invoice sequences before the current next sequence using settings prefix', async () => {
     const prisma = {
       orgInvoiceSettings: {

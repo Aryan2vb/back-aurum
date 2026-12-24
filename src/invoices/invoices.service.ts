@@ -304,34 +304,15 @@ export class InvoicesService {
       orderBy: { sequence: 'asc' },
     });
 
-    const usedMap = new Map<number, Date>();
-    for (const inv of existing) {
-      if (inv.sequence != null) usedMap.set(inv.sequence, inv.invoiceDate);
-    }
-
     const missingSequences: number[] = [];
     const missingDetails = [];
+    let sequence = startingSequence;
+    let minDate: Date | null = null;
 
-    for (let sequence = startingSequence; sequence < nextSequence; sequence += 1) {
-      if (!usedMap.has(sequence)) {
+    // Sorted invoices bound each gap. Visit every missing number just once.
+    const emitGap = (end: number, maxDate: Date | null) => {
+      for (; sequence < end; sequence++) {
         missingSequences.push(sequence);
-
-        let minDate = null;
-        for (let i = sequence - 1; i >= startingSequence; i--) {
-          if (usedMap.has(i)) {
-            minDate = usedMap.get(i);
-            break;
-          }
-        }
-
-        let maxDate = null;
-        for (let i = sequence + 1; i < nextSequence; i++) {
-          if (usedMap.has(i)) {
-            maxDate = usedMap.get(i);
-            break;
-          }
-        }
-
         missingDetails.push({
           sequence,
           invoiceNumber: `${prefix}/${sequence}/${financialYear}`,
@@ -339,7 +320,15 @@ export class InvoicesService {
           maxDate,
         });
       }
+    };
+
+    for (const invoice of existing) {
+      if (invoice.sequence == null) continue;
+      emitGap(invoice.sequence, invoice.invoiceDate);
+      sequence = invoice.sequence + 1;
+      minDate = invoice.invoiceDate;
     }
+    emitGap(nextSequence, null);
 
     return {
       prefix,
@@ -892,7 +881,7 @@ export class InvoicesService {
     const take = includeItems ? Math.min(limit, MAX_LIST_LIMIT_WITH_ITEMS) : limit;
     const skip = (page - 1) * take;
 
-    const orderBy: any[] = [{ [sortField]: sortOrder }, { sequence: sortOrder }];
+    const orderBy: any[] = [{ [sortField]: sortOrder }, { sequence: sortOrder }, { id: sortOrder }];
 
     const findOptions: any = {
       where,
